@@ -1448,7 +1448,7 @@ img[src="photos/avatar.jpg"] { object-position: center 25%; }
   font-family: 'DM Sans', sans-serif; font-weight: 400;
   font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
 }
-.kw-dots { display: flex; gap: 8px; margin-top: 16px; }
+.kw-dots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .kw-dots button {
   width: 7px; height: 7px; padding: 0; border-radius: 50%;
   border: 1px solid rgba(255,254,248,0.7); background: transparent; cursor: pointer;
@@ -2377,8 +2377,16 @@ img[src="photos/avatar.jpg"] { object-position: center 25%; }
      ============================================================ */
   // Testimonials: rotating quote over the booking photo (testimonials.json).
   (function () {
-    fetch('testimonials.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
-      var list = d.testimonials || [];
+    // Newest form submissions (/api/testimonials) first, then testimonials.json.
+    // If the API is down the site's own quotes still show.
+    Promise.all([
+      fetch('testimonials.json?v=' + Date.now()).then(function (r) { return r.json(); }),
+      fetch('/api/testimonials').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+    ]).then(function (res) {
+      var hidden = res[1].hidden || [];
+      var list = (res[1].testimonials || []).concat((res[0].testimonials || []).filter(function (t) {
+        return hidden.indexOf(t.id) === -1;
+      }));
       function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
       var ov = document.getElementById('kwOverlay');
       if (ov && list.length) {

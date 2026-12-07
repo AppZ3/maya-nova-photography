@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { list } from '@vercel/blob';
+import { latestPermissions } from './_permissions.js';
 
 const ID_RE = /^[a-f0-9]{16}$/;
 
@@ -55,9 +56,11 @@ export default async function handler(req, res) {
       }
     }
 
-    const [photoBlobs, thumbBlobs] = await Promise.all([
+    const [photoBlobs, thumbBlobs, permission] = await Promise.all([
       listAll(`galleries/${id}/photos/`),
       listAll(`galleries/${id}/thumbs/`),
+      // undefined = could not be read; the photos must still open
+      latestPermissions(id).then((m) => m.get(id) || null).catch(() => undefined),
     ]);
 
     const thumbsByName = new Map();
@@ -80,6 +83,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       clientName: meta.clientName,
       expiresAt: meta.expiresAt,
+      permission,
       photos,
     });
   } catch (err) {

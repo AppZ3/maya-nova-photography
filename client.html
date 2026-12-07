@@ -374,6 +374,83 @@ button {
 }
 .download-status.error { color: #B04A3A; }
 
+/* Testimonial link */
+.words-link { margin-top: 26px; text-transform: none; letter-spacing: 0.02em; font-size: 14px; padding: 11px 28px;
+  color: #fffef8; background: var(--accent); border-color: var(--accent); }
+.words-link:hover { background: #74491a; color: #fffef8; }
+
+/* Posting permission */
+.perm {
+  max-width: 620px;
+  width: calc(100% - 32px);
+  margin: 18px auto 0;
+  padding: 26px 20px;
+  text-align: center;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.perm h2 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 500;
+  font-size: 26px;
+  line-height: 1.25;
+}
+.perm p { margin-top: 8px; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.perm-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; border: 0; }
+.perm-options label { position: relative; cursor: pointer; }
+.perm-options input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.perm-options span {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 8px 20px;
+  font-size: 14px;
+  border: 1px solid rgba(74,56,32,0.3); border-radius: 22px;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.perm-options label:hover span { border-color: var(--accent); }
+.perm-options input:checked + span { background: rgba(138,88,32,0.1); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.perm-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+.perm-btn {
+  min-height: 44px; padding: 10px 28px; border-radius: 22px;
+  font-size: 14px; font-weight: 400;
+  color: #fffef8; background: var(--accent);
+  transition: opacity 0.2s;
+}
+.perm-btn:disabled { opacity: 0.45; cursor: default; }
+.perm-btn.quiet { color: var(--ink); background: none; border: 1px solid rgba(74,56,32,0.3); }
+.perm-actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+/* nothing to press yet: no empty gap */
+.perm-actions:not(:has(> :not(.hidden))) { display: none; }
+.perm-error { font-size: 13px; color: #B04A3A; }
+.perm-error:not(:empty) { margin-top: 12px; }
+
+/* Choosing photos: tiles become tick boxes, with a bar that stays in reach */
+.tile-tick { display: none; }
+.choosing .tile-dl { display: none; }
+.choosing .photo-tile { cursor: pointer; }
+.choosing .photo-tile:hover { transform: none; }
+.choosing .tile-tick {
+  position: absolute; top: 10px; right: 10px;
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8,6,10,0.4); border: 2px solid #fff;
+}
+.tile-tick svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.choosing .photo-tile.picked { box-shadow: 0 0 0 3px var(--accent); }
+.choosing .photo-tile.picked .tile-tick { background: var(--accent); }
+.choosing .photo-tile.picked .tile-tick svg { opacity: 1; }
+.choosing .gallery-footer { padding-bottom: 130px; }
+.perm-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  display: none; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 18px;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg); border-top: 1px solid rgba(138,88,32,0.24);
+  box-shadow: 0 -8px 26px rgba(74,56,32,0.12);
+  font-size: 14px;
+}
+.choosing .perm-bar { display: flex; }
+.perm-bar .perm-error { flex-basis: 100%; margin: 0; text-align: center; }
+
 /* Photo grid: CSS columns masonry */
 .photo-grid {
   columns: 2;
@@ -699,6 +776,7 @@ button {
       <span class="sep">·</span>
       <span id="availability"></span>
     </div>
+    <a id="words-link" class="pill-link words-link" href="/testimonial.html" target="_blank" rel="noopener">Leave Maya a few words</a>
     <div class="download-all-row">
       <button id="btn-download-all" class="btn-download-all" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
@@ -708,7 +786,31 @@ button {
     </div>
   </div>
 
+  <section id="perm" class="perm hidden" aria-labelledby="perm-title">
+    <div id="perm-ask">
+      <h2 id="perm-title">Is it okay for Maya to share your photos online?</h2>
+      <p>It's completely up to you. Nothing is shared unless you say yes, and you can change your answer while this gallery is open.</p>
+      <div class="perm-options" role="radiogroup" aria-labelledby="perm-title">
+        <label><input type="radio" name="perm" value="all"><span>Yes, all of them</span></label>
+        <label><input type="radio" name="perm" value="some"><span>Only ones I choose</span></label>
+        <label><input type="radio" name="perm" value="none"><span>No, keep them private</span></label>
+      </div>
+      <p id="perm-hint" class="hidden">Tap the photos you're happy for Maya to share, then save.</p>
+      <div id="perm-error" class="perm-error" role="alert"></div>
+      <div class="perm-actions">
+        <button id="perm-cancel" class="perm-btn quiet hidden" type="button">Cancel</button>
+        <button id="perm-save" class="perm-btn hidden" type="button">Save my answer</button>
+      </div>
+    </div>
+    <div id="perm-saved" class="hidden" tabindex="-1">
+      <h2 id="perm-saved-title"></h2>
+      <p id="perm-saved-note"></p>
+      <div class="perm-actions"><button id="perm-change" class="perm-btn quiet" type="button">Change my answer</button></div>
+    </div>
+  </section>
+
   <div id="photo-grid" class="photo-grid"></div>
+
 
   <div id="empty-note" class="empty-note hidden">
     <span class="empty-serif">Your photographs are on their way</span>
@@ -740,6 +842,13 @@ button {
   <div id="lb-counter" class="lb-counter"></div>
 </div>
 
+<!-- Outside the gallery: its entrance animation would stop position: fixed from working -->
+<div class="perm-bar">
+  <span id="perm-count" aria-live="polite"></span>
+  <button id="perm-bar-save" class="perm-btn" type="button">Save my answer</button>
+  <div id="perm-bar-error" class="perm-error" role="alert"></div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -768,6 +877,7 @@ button {
   var photos = [];
   var clientName = '';
   var expiresAtISO = '';
+  var galleryPin = '';
 
   function dlHref(url) {
     return url + (url.indexOf('?') === -1 ? '?' : '&') + 'download=1';
@@ -825,6 +935,7 @@ button {
       if (pin) {
         try { sessionStorage.setItem(PIN_KEY, pin); } catch (e) { /* private mode */ }
       }
+      galleryPin = pin || '';
       renderGallery(data);
     }).catch(function () {
       showError('Connection trouble', 'We could not reach the gallery. Please check your connection and refresh the page.');
@@ -885,6 +996,7 @@ button {
 
     document.title = clientName + ' · Maya Nova Photography';
     $('client-name').textContent = clientName;
+    $('words-link').href = '/testimonial.html?name=' + encodeURIComponent(data.clientName || '');
     $('photo-count').textContent = photos.length + (photos.length === 1 ? ' photograph' : ' photographs');
 
     var niceDate = formatDate(expiresAtISO);
@@ -910,6 +1022,12 @@ button {
         frag.appendChild(buildTile(p, i));
       });
       grid.appendChild(frag);
+      // undefined = the saved answer could not be read, so don't ask as if there were none
+      if (data.permission !== undefined) {
+        permission = data.permission;
+        $('perm').classList.remove('hidden');
+        if (permission) showSaved(); else showAsk();
+      }
     }
 
     showState('gallery');
@@ -941,16 +1059,181 @@ button {
     dl.addEventListener('click', function (e) { e.stopPropagation(); });
     tile.appendChild(dl);
 
-    tile.addEventListener('click', function () { openLightbox(index); });
+    var tick = document.createElement('span');
+    tick.className = 'tile-tick';
+    tick.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    tile.appendChild(tick);
+
+    function activate() {
+      if (choosing) togglePick(photo.name); else openLightbox(index);
+    }
+    tile.addEventListener('click', activate);
     tile.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
+      if (e.target === tile && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
-        openLightbox(index);
+        activate();
       }
     });
 
     return tile;
   }
+
+  /* ------------------------------------------------------------
+     Posting permission
+     ------------------------------------------------------------ */
+  var W3F_KEY = '89dbfce8-52c3-4043-a176-c3e856fbaad4'; // same inbox as the booking form
+  var permission = null;   // the saved answer, if any
+  var picked = {};         // photo name -> true while choosing
+  var choosing = false;
+  var permBusy = false;
+  var radios = Array.prototype.slice.call(document.querySelectorAll('input[name="perm"]'));
+
+  function currentChoice() {
+    var r = radios.filter(function (x) { return x.checked; })[0];
+    return r ? r.value : '';
+  }
+  function pickedNames() {
+    return photos.map(function (p) { return p.name; }).filter(function (n) { return picked[n]; });
+  }
+  function plural(n) { return n + (n === 1 ? ' photo' : ' photos'); }
+
+  function setChoosing(on) {
+    choosing = on;
+    document.body.classList.toggle('choosing', on);
+    paintPicks();
+  }
+
+  function paintPicks() {
+    Array.prototype.forEach.call($('photo-grid').children, function (tile, i) {
+      var on = choosing && !!picked[photos[i].name];
+      tile.classList.toggle('picked', on);
+      tile.setAttribute('role', choosing ? 'checkbox' : 'button');
+      if (choosing) tile.setAttribute('aria-checked', String(on)); else tile.removeAttribute('aria-checked');
+      tile.setAttribute('aria-label', (choosing ? 'Allow photo ' : 'View photo ') + (i + 1) + ' of ' + photos.length);
+    });
+    var n = pickedNames().length;
+    $('perm-count').textContent = n ? plural(n) + ' chosen' : 'No photos chosen yet';
+    $('perm-bar-save').disabled = permBusy || !n;
+  }
+
+  function togglePick(name) {
+    if (permBusy) return;
+    if (picked[name]) delete picked[name]; else picked[name] = true;
+    paintPicks();
+  }
+
+  function permError(msg) {
+    $('perm-error').textContent = choosing ? '' : msg;
+    $('perm-bar-error').textContent = choosing ? msg : '';
+  }
+
+  function onChoice() {
+    var c = currentChoice();
+    permError('');
+    $('perm-hint').classList.toggle('hidden', c !== 'some');
+    $('perm-save').classList.toggle('hidden', !c || c === 'some');
+    setChoosing(c === 'some');
+  }
+  radios.forEach(function (r) { r.addEventListener('change', onChoice); });
+
+  function showAsk() {
+    picked = {};
+    if (permission && permission.choice === 'some') permission.photos.forEach(function (n) { picked[n] = true; });
+    radios.forEach(function (r) { r.checked = !!permission && r.value === permission.choice; });
+    $('perm-cancel').classList.toggle('hidden', !permission);
+    $('perm-saved').classList.add('hidden');
+    $('perm-ask').classList.remove('hidden');
+    onChoice();
+  }
+
+  function showSaved() {
+    setChoosing(false);
+    var here = photos.filter(function (p) { return permission.photos.indexOf(p.name) !== -1; }).length;
+    var title, note = 'Thank you. Maya can see your answer.';
+    if (permission.choice === 'none') {
+      title = 'Your photos stay private';
+    } else if (here === photos.length) {
+      title = 'Maya may share all ' + plural(here);
+    } else {
+      title = 'Maya may share ' + here + ' of ' + plural(photos.length);
+      note = permission.choice === 'all'
+        ? 'Some photos were added after you answered, so they are not included. Change your answer to include them.'
+        : 'Thank you. The rest stay private.';
+    }
+    $('perm-saved-title').textContent = title;
+    $('perm-saved-note').textContent = note;
+    $('perm-ask').classList.add('hidden');
+    $('perm-saved').classList.remove('hidden');
+  }
+
+  // Tell Maya. The answer is already saved and shows in the admin either way.
+  function notifyPermission() {
+    var answer = { all: 'Yes, all of them', some: 'Only the ones they chose', none: 'No, keep them private' }[permission.choice];
+    var body = {
+      access_key: W3F_KEY,
+      subject: 'Photo permission · ' + clientName + ' · ' + answer,
+      from_name: 'Maya Nova Website',
+      'Client': clientName,
+      'Okay to share online?': answer
+    };
+    if (permission.choice !== 'none') {
+      body['Photos allowed'] = permission.photos.length + ' of ' + permission.photoCount;
+    }
+    if (permission.choice === 'some') {
+      body['Which ones'] = permission.photos.map(function (n) { return n.replace(/^\d{13}-/, ''); }).join(', ');
+    }
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body)
+    }).catch(function () {});
+  }
+
+  function savePermission() {
+    var c = currentChoice();
+    if (!c || permBusy) return;
+    permBusy = true;
+    permError('');
+    var btns = [$('perm-save'), $('perm-bar-save')];
+    btns.concat($('perm-cancel'), radios).forEach(function (b) { b.disabled = true; });
+    btns.forEach(function (b) { b.textContent = 'Saving...'; });
+    function done() {
+      permBusy = false;
+      btns.concat($('perm-cancel'), radios).forEach(function (b) { b.disabled = false; });
+      btns.forEach(function (b) { b.textContent = 'Save my answer'; });
+    }
+    fetch('/api/permission', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: galleryId,
+        pin: galleryPin,
+        choice: c,
+        photos: c === 'all' ? photos.map(function (p) { return p.name; }) : c === 'some' ? pickedNames() : []
+      })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw new Error(d.error || 'Could not save your answer. Please try again.');
+        return d;
+      });
+    }).then(function (d) {
+      permission = d.permission;
+      done();
+      showSaved();
+      notifyPermission();
+      $('perm').scrollIntoView({ block: 'center' });
+      $('perm-saved').focus({ preventScroll: true });
+    }).catch(function (e) {
+      done();
+      paintPicks();
+      permError(e instanceof TypeError ? 'Could not connect. Please check your internet and try again.' : e.message);
+    });
+  }
+  $('perm-save').addEventListener('click', savePermission);
+  $('perm-bar-save').addEventListener('click', savePermission);
+  $('perm-change').addEventListener('click', showAsk);
+  $('perm-cancel').addEventListener('click', showSaved);
 
   /* ------------------------------------------------------------
      Lightbox

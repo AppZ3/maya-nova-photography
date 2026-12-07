@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Share a few words · Maya Nova Photography</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;0,600;1,300;1,500;1,600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   RESET + BASE
+   ============================================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg:       #fffef8;
+  --ink:      #1e1408;
+  --muted:    rgba(74,56,32,0.75);
+  --dim:      rgba(122,100,80,0.85);
+  --accent:   #8a5820;
+  --border:   rgba(138,88,32,0.14);
+  --card-bg:  #ffffff;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 60% 40% at 62% 0%, rgba(200,168,130,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 60% at 10% 100%, rgba(138,88,32,0.05) 0%, transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fffef8;
+}
+
+a { color: inherit; }
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Film grain, matching the main site */
+.grain {
+  position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 256px 256px;
+  animation: grainShift .15s steps(1) infinite;
+}
+@keyframes grainShift {
+  0%   { background-position: 0 0; }
+  25%  { background-position: -50px -30px; }
+  50%  { background-position: 30px 50px; }
+  75%  { background-position: -80px 20px; }
+  100% { background-position: 50px -60px; }
+}
+
+/* ============================================================
+   TOP BAR
+   ============================================================ */
+.topbar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 52px 0;
+}
+
+.wordmark {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 500;
+  font-style: italic;
+  font-size: 22px;
+  color: var(--ink);
+  text-decoration: none;
+  letter-spacing: 0.06em;
+  transition: opacity 0.25s;
+}
+.wordmark:hover { opacity: 0.75; }
+
+/* ============================================================
+   CENTERED STATE PANELS (loading / pin / not found / expired)
+   ============================================================ */
+.panel-stage {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px 96px;
+}
+
+.panel {
+  max-width: 430px;
+  width: 100%;
+  text-align: center;
+  animation: panelIn 0.7s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.eyebrow::before,
+.eyebrow::after {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+.panel h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 500;
+  font-size: 38px;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  margin: 20px 0 14px;
+}
+
+.panel p {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.panel p + p { margin-top: 10px; }
+
+.panel .accent-link {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(138,88,32,0.35);
+  padding-bottom: 1px;
+  transition: border-color 0.25s;
+}
+.panel .accent-link:hover { border-color: var(--accent); }
+
+.pill-link {
+  display: inline-block;
+  margin-top: 30px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid rgba(74,56,32,0.3);
+  border-radius: 20px;
+  padding: 10px 26px;
+  transition: border-color 0.25s, background 0.25s, color 0.25s;
+}
+.pill-link:hover {
+  border-color: var(--accent);
+  background: rgba(138,88,32,0.07);
+  color: var(--accent);
+}
+
+
+/* ============================================================
+   FORM
+   ============================================================ */
+.panel { max-width: 520px; }
+.panel h1 { margin-bottom: 18px; }
+.ask { font-size: 15px !important; }
+.t-form { margin-top: 34px; text-align: left; }
+.t-field { display: block; margin-bottom: 20px; }
+.t-field label {
+  display: block; margin-bottom: 8px;
+  font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim);
+}
+.t-field input, .t-field textarea {
+  width: 100%;
+  background: var(--card-bg);
+  border: 1px solid rgba(138,88,32,0.24);
+  border-radius: 8px;
+  color: var(--ink);
+  font: 300 16px/1.6 'DM Sans', sans-serif;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.t-field textarea { min-height: 170px; resize: vertical; display: block; }
+.t-field input:focus, .t-field textarea:focus {
+  border-color: rgba(138,88,32,0.55);
+  box-shadow: 0 0 0 3px rgba(138,88,32,0.08);
+}
+.t-count { margin-top: 6px; text-align: right; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.t-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.t-foot { text-align: center; }
+.panel .t-note { font-size: 13px; }
+.t-error { min-height: 20px; margin: 10px 0; font-size: 13px; color: #B04A3A; }
+.t-submit {
+  min-height: 46px;
+  font-size: 12px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase;
+  color: #fffef8; background: var(--accent);
+  border-radius: 23px; padding: 12px 38px;
+  transition: opacity 0.25s;
+}
+.t-submit:hover { opacity: 0.88; }
+.t-submit:disabled { opacity: 0.5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.t-field :focus-visible { outline: none; }
+.hidden { display: none !important; }
+@media (max-width: 640px) {
+  .topbar { padding: 22px 22px 0; }
+  .panel-stage { align-items: flex-start; padding-top: 40px; }
+  .panel h1 { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grain, .panel { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="wordmark" href="/">Maya Nova</a>
+</header>
+
+<main class="panel-stage">
+  <div class="panel" id="t-ask">
+    <span class="eyebrow">Kind words</span>
+    <h1>Share a few words</h1>
+    <p class="ask">I'd love to hear about your experience working with me and how you feel about your final photos. Would you mind sharing a few words?</p>
+    <form class="t-form" id="t-form" novalidate>
+      <div class="t-field">
+        <label for="t-name">Your name</label>
+        <input id="t-name" type="text" maxlength="60" autocomplete="name">
+      </div>
+      <div class="t-field">
+        <label for="t-quote">Your words</label>
+        <textarea id="t-quote" maxlength="600" aria-describedby="t-count"></textarea>
+        <div class="t-count" id="t-count">0 / 600</div>
+      </div>
+      <div class="t-trap" aria-hidden="true">
+        <label for="t-website">Leave this empty</label>
+        <input id="t-website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="t-foot">
+        <p class="t-note">Your name and words will appear on my website.</p>
+        <div class="t-error" id="t-error" role="alert"></div>
+        <button class="t-submit" id="t-submit" type="submit">Send</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel hidden" id="t-done" tabindex="-1">
+    <span class="eyebrow">Kind words</span>
+    <h1>Thank you</h1>
+    <p>Your words are now on the website.</p>
+    <a class="pill-link" href="/">Visit the website</a>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var W3F_KEY = '89dbfce8-52c3-4043-a176-c3e856fbaad4'; // same inbox as the booking form
+  var $ = function (id) { return document.getElementById(id); };
+  var name = $('t-name'), quote = $('t-quote'), err = $('t-error'), btn = $('t-submit');
+
+  // The client gallery links here with the client's name filled in
+  name.value = (new URLSearchParams(location.search).get('name') || '').slice(0, 60);
+
+  function count() { $('t-count').textContent = quote.value.length + ' / 600'; }
+  quote.addEventListener('input', count);
+  count();
+
+  // Tell Maya. The testimonial is already saved, so a failed email is not the client's problem.
+  function notify(n, q) {
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        access_key: W3F_KEY,
+        subject: 'New testimonial · ' + n,
+        from_name: 'Maya Nova Website',
+        'Name': n,
+        'Testimonial': q,
+        'Good to know': 'It is already live on your website. To remove it, open the Testimonials tab in your admin.'
+      })
+    }).catch(function () {});
+  }
+
+  $('t-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var n = name.value.trim(), q = quote.value.trim();
+    err.textContent = '';
+    if (!n) { err.textContent = 'Please add your name.'; name.focus(); return; }
+    if (q.length < 10) { err.textContent = 'Please write a few more words.'; quote.focus(); return; }
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+    fetch('/api/testimonials', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: n, quote: q, website: $('t-website').value })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
+      });
+    }).then(function () {
+      if (!$('t-website').value) notify(n, q);
+      $('t-ask').classList.add('hidden');
+      $('t-done').classList.remove('hidden');
+      $('t-done').focus();
+      window.scrollTo(0, 0);
+    }).catch(function (e2) {
+      err.textContent = e2 instanceof TypeError ? 'Could not connect. Please check your internet and try again.' : e2.message;
+      btn.disabled = false;
+      btn.textContent = 'Send';
+    });
+  });
+})();
+</script>
+</body>
+</html>

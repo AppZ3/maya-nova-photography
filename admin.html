@@ -930,6 +930,44 @@
     .gal-progress-text { font-size: 12px; color: var(--mid); display: flex; gap: 8px; }
     .gal-progress-text span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gal-upload-report { font-size: 12px; color: var(--danger); margin-top: 10px; line-height: 1.6; white-space: pre-wrap; }
+    .gal-perm { font-size: 12px; color: var(--mid); margin-top: 2px; }
+    .gal-perm.yes { color: #2e7d32; font-weight: 600; }
+    .gal-perm.no { color: var(--danger); font-weight: 600; }
+    .gp-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 20px 0 10px; }
+    .gp-head p { flex: 1 1 200px; font-size: 13px; color: var(--mid); line-height: 1.5; }
+    .gp-head .btn-danger-ghost:disabled, .gp-x:disabled { opacity: 0.4; cursor: default; }
+    .gp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+    .gp-cell { position: relative; border-radius: var(--radius); overflow: hidden; background: #f0ede8; cursor: pointer; }
+    .gp-cell img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+    .gp-cell.picked { box-shadow: 0 0 0 3px var(--danger); }
+    .gp-cell input { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; accent-color: var(--danger); cursor: pointer; }
+    .gp-x {
+      position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border: none; border-radius: 50%;
+      background: rgba(0,0,0,0.6); color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
+    }
+    .gp-name { padding: 5px 7px; font-size: 11px; color: var(--mid); background: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gp-ok { position: absolute; left: 6px; bottom: 30px; padding: 2px 7px; border-radius: 3px; background: #2e7d32; color: #fff; font-size: 11px; font-weight: 600; }
+    #gal-past summary { font-size: 14px; font-weight: 600; cursor: pointer; padding: 10px 0; }
+    .gal-past-row { font-size: 13px; line-height: 1.6; padding: 10px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+    .gal-past-row div { color: var(--mid); }
+
+    /* ---- TESTIMONIALS ---- */
+    #app.tab-testimonials #status,
+    #app.tab-testimonials #pat-setup,
+    #app.tab-testimonials #grid,
+    #app.tab-testimonials .portfolio-only { display: none !important; }
+    #testimonials-section { display: none; padding: 24px 32px 48px; max-width: 860px; }
+    #app.tab-testimonials #testimonials-section { display: block; }
+    #testimonials-section .gal-panel p { font-size: 13px; color: var(--mid); line-height: 1.6; margin-bottom: 14px; }
+    .tm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tm-card { align-items: flex-start; }
+    .tm-quote { font-size: 14px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; margin-bottom: 6px; }
+    @media (max-width: 640px) {
+      #testimonials-section { padding: 16px 16px 48px; }
+      .tab-bar { overflow-x: auto; scrollbar-width: none; }
+      .tab-bar .tab-btn { flex: 1 0 auto; padding: 8px 6px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+    }
+
     .gal-empty { padding: 40px 20px; text-align: center; color: var(--mid); font-size: 14px; }
 
     @media (max-width: 640px) {
@@ -1133,6 +1171,7 @@
       <button class="tab-btn active" id="tab-portfolio" data-tab="portfolio" type="button">Portfolio</button>
       <button class="tab-btn" id="tab-videos" data-tab="videos" type="button">Videos</button>
       <button class="tab-btn" id="tab-galleries" data-tab="galleries" type="button">Client Galleries</button>
+      <button class="tab-btn" id="tab-testimonials" data-tab="testimonials" type="button">Testimonials</button>
       <button class="tab-btn" id="tab-settings" data-tab="settings" type="button">Settings</button>
     </nav>
   </header>
@@ -1250,6 +1289,12 @@
           <button class="btn-ghost" id="gal-cancel-btn" type="button" style="margin-top:10px">Cancel</button>
         </div>
         <div class="gal-upload-report" id="gal-upload-report"></div>
+        <div class="gp-head">
+          <p id="gp-info" aria-live="polite"></p>
+          <button class="btn-ghost" id="gp-all" type="button">Select all</button>
+          <button class="btn-danger-ghost" id="gp-remove" type="button" disabled>Remove selected</button>
+        </div>
+        <div class="gp-grid" id="gp-grid"></div>
       </div>
 
       <!-- Gallery list -->
@@ -1259,7 +1304,31 @@
       </div>
       <div class="gal-status" id="gal-status"></div>
       <div id="gal-list"></div>
+      <details id="gal-past" style="display:none">
+        <summary>Photo permissions from closed galleries</summary>
+        <div id="gal-past-list"></div>
+      </details>
     </div>
+  </div>
+
+  <!-- =========================================================
+       TESTIMONIALS
+       ========================================================= -->
+  <div id="testimonials-section">
+    <div class="gal-panel">
+      <h2>Testimonial link</h2>
+      <p>Send this link to any client. What they write goes straight onto your booking page. It is also at the top of every client gallery.</p>
+      <div class="tm-actions">
+        <button class="btn-sm" id="tm-copy" type="button">Copy testimonial link</button>
+        <button class="btn-ghost" id="tm-open" type="button">Open</button>
+      </div>
+    </div>
+    <div class="gal-list-head">
+      <h2>On your website</h2>
+      <button class="btn-ghost" id="tm-refresh" type="button">Refresh</button>
+    </div>
+    <div class="gal-status" id="tm-status"></div>
+    <div id="tm-list"></div>
   </div>
 
   <!-- =========================================================
@@ -3015,7 +3084,9 @@ tabBtns.forEach(function (btn) {
     appEl.classList.toggle('tab-settings', tab === 'settings');
     appEl.classList.toggle('tab-videos', tab === 'videos');
     if (tab === 'videos' && window.__enterVideos) window.__enterVideos();
+    appEl.classList.toggle('tab-testimonials', tab === 'testimonials');
     if (tab === 'galleries') enterGalleries();
+    if (tab === 'testimonials') loadTestimonials();
     if (tab === 'settings') loadStorageOverview();
   });
 });
@@ -3103,6 +3174,7 @@ async function loadGalleries() {
   try {
     var data = await api('GET', '/api/galleries');
     renderGalleries(data.galleries || []);
+    renderPastPermissions(data.pastPermissions || []);
     var n = (data.galleries || []).length;
     setGalStatus(n + (n === 1 ? ' gallery' : ' galleries'));
   } catch (e) {
@@ -3159,6 +3231,14 @@ function renderGalleries(galleries) {
     info.appendChild(meta);
     info.appendChild(expiry);
 
+    var perm = document.createElement('div');
+    var choice = g.permission && g.permission.choice;
+    perm.className = 'gal-perm' + (choice ? (choice === 'none' ? ' no' : ' yes') : '');
+    perm.textContent = !choice ? 'Sharing online: no answer yet, so treat as no'
+      : choice === 'none' ? 'Sharing online: no, keep private'
+      : 'Sharing online: yes to ' + g.allowedCount + ' of ' + g.photoCount + (g.photoCount === 1 ? ' photo' : ' photos');
+    info.appendChild(perm);
+
     var actions = document.createElement('div');
     actions.className = 'gal-actions';
 
@@ -3186,7 +3266,7 @@ function renderGalleries(galleries) {
     var upBtn = document.createElement('button');
     upBtn.className = 'btn-sm';
     upBtn.type = 'button';
-    upBtn.textContent = 'Upload photos';
+    upBtn.textContent = 'Add or remove photos';
     upBtn.addEventListener('click', function () {
       selectUploadTarget(g);
     });
@@ -3286,14 +3366,234 @@ async function deleteGallery(g) {
 function selectUploadTarget(g) {
   if (uploading) { setGalStatus('Wait for the current upload to finish first.', 'err'); return; }
   uploadTarget = { id: g.id, clientName: g.clientName };
-  uploadTitle.textContent = 'Upload photos to ' + g.clientName;
+  uploadTitle.textContent = 'Photos for ' + g.clientName;
   uploadPanel.style.display = 'block';
   uploadReport.textContent = '';
   progressWrap.style.display = 'none';
   Array.from(galList.querySelectorAll('.gal-card')).forEach(function (c) {
     c.classList.toggle('selected', c.dataset.galId === g.id);
   });
-  uploadPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  uploadPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  loadPhotos(true);
+}
+
+/* ---- Photos in the open gallery: look, select, remove ---- */
+var gpInfo   = document.getElementById('gp-info');
+var gpGrid   = document.getElementById('gp-grid');
+var gpAll    = document.getElementById('gp-all');
+var gpRemove = document.getElementById('gp-remove');
+var gpPhotos = [];
+var gpPicked = new Set();
+var gpBusy = false;
+var gpLoad = 0;
+
+function photoLabel(name) { return name.replace(/^\d{13}-/, ''); }
+function nPhotos(n) { return n + (n === 1 ? ' photo' : ' photos'); }
+
+async function loadPhotos(fresh) {
+  if (!uploadTarget) return;
+  var load = ++gpLoad, id = uploadTarget.id;
+  if (fresh) {
+    gpPhotos = [];
+    gpPicked.clear();
+    gpGrid.innerHTML = '';
+    paintPhotoTools();
+    gpInfo.textContent = 'Loading photos...';
+  }
+  try {
+    var data = await api('GET', '/api/galleries?id=' + encodeURIComponent(id));
+    if (load !== gpLoad || !uploadTarget || uploadTarget.id !== id) return;
+    gpPhotos = data.photos;
+    var names = new Set(gpPhotos.map(function (p) { return p.name; }));
+    gpPicked.forEach(function (n) { if (!names.has(n)) gpPicked.delete(n); });
+    renderPhotos(new Set(data.permission ? data.permission.photos : []));
+  } catch (e) {
+    if (load === gpLoad) gpInfo.textContent = 'Could not load the photos: ' + e.message;
+  }
+}
+
+function renderPhotos(allowed) {
+  gpGrid.innerHTML = '';
+  gpPhotos.forEach(function (p) {
+    var label = photoLabel(p.name);
+    var cell = document.createElement('label');
+    cell.className = 'gp-cell';
+    cell.dataset.name = p.name;
+
+    var img = document.createElement('img');
+    img.loading = 'lazy';
+    img.src = p.thumbUrl;
+    img.alt = label;
+
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.setAttribute('aria-label', 'Select ' + label);
+    box.addEventListener('change', function () {
+      if (box.checked) gpPicked.add(p.name); else gpPicked.delete(p.name);
+      paintPhotoTools();
+    });
+
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'gp-x';
+    x.textContent = '\u00d7';
+    x.title = 'Remove this photo';
+    x.setAttribute('aria-label', 'Remove ' + label);
+    x.addEventListener('click', function (e) {
+      e.preventDefault();
+      removePhotos([p.name]);
+    });
+
+    var cap = document.createElement('div');
+    cap.className = 'gp-name';
+    cap.textContent = label;
+    cap.title = label;
+
+    cell.append(img, box, x, cap);
+    if (allowed.has(p.name)) {
+      var ok = document.createElement('span');
+      ok.className = 'gp-ok';
+      ok.textContent = 'OK to share';
+      cell.appendChild(ok);
+    }
+    gpGrid.appendChild(cell);
+  });
+  paintPhotoTools();
+}
+
+function paintPhotoTools() {
+  var n = gpPicked.size;
+  Array.from(gpGrid.children).forEach(function (c) {
+    var on = gpPicked.has(c.dataset.name);
+    c.classList.toggle('picked', on);
+    c.querySelector('input').checked = on;
+    c.querySelector('.gp-x').disabled = gpBusy;
+  });
+  gpInfo.textContent = !gpPhotos.length ? 'No photos in this gallery yet.'
+    : n ? nPhotos(n) + ' selected'
+    : nPhotos(gpPhotos.length) + '. Added a wrong one? Remove it with the \u00d7, or tick several.';
+  gpAll.style.display = gpPhotos.length ? '' : 'none';
+  gpAll.textContent = n && n === gpPhotos.length ? 'Select none' : 'Select all';
+  gpRemove.style.display = gpPhotos.length ? '' : 'none';
+  gpRemove.disabled = gpBusy || !n;
+}
+
+gpAll.addEventListener('click', function () {
+  var all = gpPicked.size === gpPhotos.length;
+  gpPicked.clear();
+  if (!all) gpPhotos.forEach(function (p) { gpPicked.add(p.name); });
+  paintPhotoTools();
+});
+
+gpRemove.addEventListener('click', function () { removePhotos(Array.from(gpPicked)); });
+
+async function removePhotos(names) {
+  if (!uploadTarget || !names.length || gpBusy) return;
+  if (uploading) { setGalStatus('Wait for the current upload to finish first.', 'err'); return; }
+  var target = uploadTarget;
+  var what = names.length === 1 ? '"' + photoLabel(names[0]) + '"' : nPhotos(names.length);
+  if (!confirm('Remove ' + what + ' from the gallery for ' + target.clientName + '?\n\nThis cannot be undone here. You can upload again from your own copy.')) return;
+  gpBusy = true;
+  paintPhotoTools();
+  gpInfo.textContent = 'Removing...';
+  try {
+    var r = await api('PATCH', '/api/galleries', { id: target.id, removePhotos: names });
+    names.forEach(function (n) { gpPicked.delete(n); });
+    gpBusy = false;
+    await loadGalleries();
+    await loadPhotos(false);
+    setGalStatus(nPhotos(r.removed) + ' removed from ' + target.clientName + '.', 'ok');
+  } catch (e) {
+    gpBusy = false;
+    paintPhotoTools();
+    gpInfo.textContent = 'Could not remove: ' + e.message;
+  }
+}
+
+/* ---- Permission records that outlive their gallery ---- */
+function renderPastPermissions(list) {
+  var box = document.getElementById('gal-past-list');
+  document.getElementById('gal-past').style.display = list.length ? '' : 'none';
+  box.innerHTML = '';
+  list.forEach(function (p) {
+    var row = document.createElement('div');
+    row.className = 'gal-past-row';
+    var head = document.createElement('strong');
+    head.textContent = p.clientName + ': ' + (p.choice === 'none' ? 'no, keep private'
+      : 'yes to ' + p.photos.length + ' of ' + nPhotos(p.photoCount));
+    var more = document.createElement('div');
+    more.textContent = 'Answered ' + fmtDate(p.answeredAt) +
+      (p.photos.length ? ' · ' + p.photos.map(photoLabel).join(', ') : '');
+    row.append(head, more);
+    box.appendChild(row);
+  });
+}
+
+/* ---- Testimonials ---- */
+var tmStatus = document.getElementById('tm-status');
+var tmList   = document.getElementById('tm-list');
+var tmCopy   = document.getElementById('tm-copy');
+var TM_URL   = location.origin + '/testimonial.html';
+
+function setTmStatus(msg, type) {
+  tmStatus.textContent = msg || '';
+  tmStatus.className = 'gal-status' + (type ? ' ' + type : '');
+}
+
+tmCopy.addEventListener('click', function () {
+  copyText(TM_URL).then(function () {
+    tmCopy.textContent = 'Copied';
+    setTimeout(function () { tmCopy.textContent = 'Copy testimonial link'; }, 1500);
+  }).catch(function () { setTmStatus('Could not copy. Link: ' + TM_URL, 'err'); });
+});
+document.getElementById('tm-open').addEventListener('click', function () { window.open(TM_URL, '_blank', 'noopener'); });
+document.getElementById('tm-refresh').addEventListener('click', function () { loadTestimonials(); });
+
+async function loadTestimonials(doneMsg) {
+  adminKey = localStorage.getItem(ADMIN_KEY_STORAGE) || '';
+  if (!doneMsg) setTmStatus('Loading...');
+  try {
+    var res = await Promise.all(['/api/testimonials', '/testimonials.json?v=' + Date.now()].map(function (u) {
+      return fetch(u).then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); });
+    }));
+    var list = res[0].testimonials.concat(res[1].testimonials.filter(function (t) { return res[0].hidden.indexOf(t.id) === -1; }));
+    tmList.innerHTML = '';
+    list.forEach(function (t) {
+      var card = document.createElement('div');
+      card.className = 'gal-card tm-card';
+      var info = document.createElement('div');
+      info.className = 'gal-info';
+      var q = document.createElement('div');
+      q.className = 'tm-quote';
+      q.textContent = t.quote;
+      var by = document.createElement('div');
+      by.className = 'gal-meta';
+      by.textContent = t.name + (t.createdAt ? ' · ' + fmtDate(t.createdAt) : '');
+      info.append(q, by);
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn-danger-ghost';
+      del.textContent = 'Remove';
+      del.addEventListener('click', async function () {
+        if (!confirm('Remove the testimonial from ' + t.name + '? It will come off your website.')) return;
+        del.disabled = true;
+        try {
+          var r = await fetch('/api/testimonials?id=' + encodeURIComponent(t.id), { method: 'DELETE', headers: { 'x-admin-key': adminKey } });
+          if (r.status === 401) throw new Error('please close this tab, log in again and retry');
+          if (!r.ok) throw new Error('status ' + r.status);
+          await loadTestimonials('Testimonial from ' + t.name + ' removed.');
+        } catch (e) {
+          del.disabled = false;
+          setTmStatus('Could not remove it: ' + e.message, 'err');
+        }
+      });
+      card.append(info, del);
+      tmList.appendChild(card);
+    });
+    setTmStatus(doneMsg || list.length + (list.length === 1 ? ' testimonial' : ' testimonials'), doneMsg ? 'ok' : '');
+  } catch (e) {
+    setTmStatus('Could not load testimonials: ' + e.message, 'err');
+  }
 }
 
 function closeUploadPanel() {
@@ -3486,6 +3786,8 @@ async function startBatch(fileList) {
     return;
   }
   await loadGalleries();
+  setGalStatus(summary, uploadedCount ? 'ok' : 'err');
+  await loadPhotos(false);
 }
 
 cancelBtn.addEventListener('click', function () {

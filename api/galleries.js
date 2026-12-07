@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { put, list, del } from '@vercel/blob';
+import { latestPermissions } from './_permissions.js';
 
 const ID_RE = /^[a-f0-9]{16}$/;
 
@@ -82,8 +83,49 @@ async function handlePost(req, res) {
   });
 }
 
+// One gallery's photos, for the admin's add/remove view
+async function handleGetOne(id, res) {
+  if (typeof id !== 'string' || !ID_RE.test(id)) {
+    return res.status(400).json({ error: 'Invalid gallery id' });
+  }
+  const [blobs, permissions] = await Promise.all([listAll(`galleries/${id}/`), latestPermissions(id)]);
+  const thumbs = new Map();
+  for (const b of blobs) {
+    if (b.pathname.startsWith(`galleries/${id}/thumbs/`)) thumbs.set(b.pathname.split('/').pop(), b.url);
+  }
+  const photos = blobs
+    .filter((b) => b.pathname.startsWith(`galleries/${id}/photos/`))
+    .sort((a, b) => a.pathname.localeCompare(b.pathname))
+    .map((b) => {
+      const name = b.pathname.split('/').pop();
+      return { name, url: b.url, thumbUrl: thumbs.get(name) || b.url, size: b.size || 0 };
+    });
+  return res.status(200).json({ photos, permission: permissions.get(id) || null });
+}
+
+// Remove chosen photos. Its own method on purpose: DELETE ?id= wipes the whole
+// gallery, so a lost request body must never be able to turn into that.
+async function handlePatch(req, res) {
+  const { id, removePhotos } = req.body && typeof req.body === 'object' ? req.body : {};
+  if (typeof id !== 'string' || !ID_RE.test(id)) {
+    return res.status(400).json({ error: 'Invalid gallery id' });
+  }
+  if (!Array.isArray(removePhotos) || !removePhotos.length) {
+    return res.status(400).json({ error: 'No photos chosen' });
+  }
+  const names = new Set(removePhotos);
+  const blobs = (await listAll(`galleries/${id}/`)).filter((b) => {
+    const [, , folder, name] = b.pathname.split('/');
+    return (folder === 'photos' || folder === 'thumbs') && names.has(name);
+  });
+  if (blobs.length) await del(blobs.map((b) => b.url));
+  return res.status(200).json({ removed: blobs.filter((b) => b.pathname.split('/')[2] === 'photos').length });
+}
+
 async function handleGet(req, res) {
-  const all = await listAll('galleries/');
+  if (req.query?.id !== undefined) return handleGetOne(req.query.id, res);
+
+  const [all, permissions] = await Promise.all([listAll('galleries/'), latestPermissions()]);
   const metaBlobs = all.filter((b) => /^galleries\/[a-f0-9]{16}\/meta\.json$/.test(b.pathname));
   const now = Date.now();
 
@@ -100,11 +142,15 @@ async function handleGet(req, res) {
       }
 
       const photoPrefix = `galleries/${id}/photos/`;
+      const permission = permissions.get(id) || null;
+      const allowed = new Set(permission ? permission.photos : []);
+      let allowedCount = 0;
       let photoCount = 0;
       let totalBytes = 0;
       for (const b of all) {
         if (b.pathname.startsWith(photoPrefix)) {
           photoCount += 1;
+          if (allowed.has(b.pathname.split('/').pop())) allowedCount += 1;
           totalBytes += b.size || 0;
         }
       }
@@ -117,6 +163,8 @@ async function handleGet(req, res) {
         expired: now > new Date(meta.expiresAt).getTime(),
         pinProtected: Boolean(meta.pinHash),
         photoCount,
+        allowedCount,
+        permission: permission && { choice: permission.choice, answeredAt: permission.answeredAt },
         totalBytes,
         url: `/client.html?g=${id}`,
       };
@@ -127,7 +175,13 @@ async function handleGet(req, res) {
     .filter(Boolean)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-  return res.status(200).json({ galleries: result });
+  // Answers whose gallery has expired or been deleted: the record is all that is left
+  const open = new Set(result.map((g) => g.id));
+  const pastPermissions = [...permissions.values()]
+    .filter((p) => !open.has(p.galleryId))
+    .sort((a, b) => b.answeredAt.localeCompare(a.answeredAt));
+
+  return res.status(200).json({ galleries: result, pastPermissions });
 }
 
 async function handleDelete(req, res) {
@@ -150,8 +204,9 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'POST') return await handlePost(req, res);
     if (req.method === 'GET') return await handleGet(req, res);
+    if (req.method === 'PATCH') return await handlePatch(req, res);
     if (req.method === 'DELETE') return await handleDelete(req, res);
-    res.setHeader('Allow', 'GET, POST, DELETE');
+    res.setHeader('Allow', 'GET, POST, PATCH, DELETE');
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (err) {
     console.error('galleries error:', err);
