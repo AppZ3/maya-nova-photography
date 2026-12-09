@@ -549,6 +549,69 @@
       "hidden": false
     },
     {
+      "src": "photos/belladan-17.jpg",
+      "alt": "belladan 17",
+      "category": [],
+      "w": 1200,
+      "h": 1800
+    },
+    {
+      "src": "photos/belladan-58.jpg",
+      "alt": "belladan 58",
+      "category": [],
+      "w": 1200,
+      "h": 1800
+    },
+    {
+      "src": "photos/belladan-84.jpg",
+      "alt": "belladan 84",
+      "category": [],
+      "w": 1526,
+      "h": 1800
+    },
+    {
+      "src": "photos/belladan-24.jpg",
+      "alt": "belladan 24",
+      "category": [],
+      "w": 1800,
+      "h": 1200
+    },
+    {
+      "src": "photos/belladan-48.jpg",
+      "alt": "belladan 48",
+      "category": [],
+      "w": 1200,
+      "h": 1800
+    },
+    {
+      "src": "photos/belladan-33.jpg",
+      "alt": "belladan 33",
+      "category": [],
+      "w": 1800,
+      "h": 1200
+    },
+    {
+      "src": "photos/belladan-2.jpg",
+      "alt": "belladan 2",
+      "category": [],
+      "w": 1200,
+      "h": 1800
+    },
+    {
+      "src": "photos/belladan-5.jpg",
+      "alt": "belladan 5",
+      "category": [],
+      "w": 1800,
+      "h": 1225
+    },
+    {
+      "src": "photos/belladan-69.jpg",
+      "alt": "belladan 69",
+      "category": [],
+      "w": 1421,
+      "h": 1800
+    },
+    {
       "src": "photos/monk-edited-41.jpg",
       "alt": "Photograph by Maya Nova",
       "category": [],
@@ -932,7 +995,7 @@
     {
       "src": "photos/edited-13.jpg",
       "alt": "edited 13",
-      "hidden": false,
+      "hidden": true,
       "category": [],
       "w": 1200,
       "h": 1800
