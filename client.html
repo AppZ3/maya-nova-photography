@@ -494,6 +494,14 @@ button {
   transform: scale(1);
 }
 
+.tile-novid { aspect-ratio: 4 / 5; background: #1e1408; }
+.tile-play {
+  position: absolute; top: 50%; left: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+  border-radius: 50%; background: rgba(8,6,10,0.55); border: 1px solid rgba(255,255,255,0.35);
+  display: flex; align-items: center; justify-content: center; pointer-events: none;
+}
+.tile-play svg { width: 22px; height: 22px; margin-left: 3px; fill: #fff; }
+
 .tile-dl {
   position: absolute;
   top: 10px;
@@ -594,6 +602,8 @@ button {
   user-select: none;
   -webkit-user-drag: none;
 }
+.lightbox video.lightbox-img { max-height: 76vh; background: #000; }
+.lb-note { max-width: 320px; text-align: center; color: rgba(240,237,234,0.9); font-size: 15px; line-height: 1.6; }
 .lightbox.open .lightbox-img.ready {
   opacity: 1;
   transform: scale(1);
@@ -826,6 +836,8 @@ button {
 <!-- LIGHTBOX -->
 <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <img id="lightbox-img" class="lightbox-img" alt="">
+  <video id="lightbox-video" class="lightbox-img hidden" controls playsinline preload="metadata"></video>
+  <p id="lb-note" class="lb-note hidden">This video can't play in this browser. Tap Download to save it and watch it on your device.</p>
   <button id="lb-close" class="lb-btn lb-close" type="button" aria-label="Close">
     <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
@@ -878,6 +890,15 @@ button {
   var clientName = '';
   var expiresAtISO = '';
   var galleryPin = '';
+
+  function isVideo(p) { return /\.(mp4|m4v|mov|webm)$/i.test(p.name || ''); }
+  // What this gallery holds, in words: "photo(s)", "video(s)" or "photos and videos"
+  function noun(n) {
+    var v = photos.filter(isVideo).length;
+    if (!v) return n === 1 ? 'photo' : 'photos';
+    if (v === photos.length) return n === 1 ? 'video' : 'videos';
+    return 'photos and videos';
+  }
 
   function dlHref(url) {
     return url + (url.indexOf('?') === -1 ? '?' : '&') + 'download=1';
@@ -997,7 +1018,15 @@ button {
     document.title = clientName + ' · Maya Nova Photography';
     $('client-name').textContent = clientName;
     $('words-link').href = '/testimonial.html?name=' + encodeURIComponent(data.clientName || '');
-    $('photo-count').textContent = photos.length + (photos.length === 1 ? ' photograph' : ' photographs');
+    var vids = photos.filter(isVideo).length, stills = photos.length - vids;
+    $('photo-count').textContent = [
+      stills || !vids ? stills + (stills === 1 ? ' photograph' : ' photographs') : '',
+      vids ? vids + (vids === 1 ? ' video' : ' videos') : ''
+    ].filter(Boolean).join(' · ');
+    if (vids) {
+      $('perm-title').textContent = 'Is it okay for Maya to share your ' + noun(2) + ' online?';
+      $('perm-hint').textContent = "Tap the " + noun(2) + " you're happy for Maya to share, then save.";
+    }
 
     var niceDate = formatDate(expiresAtISO);
     var daysLeft = Math.max(0, Math.ceil((new Date(expiresAtISO).getTime() - Date.now()) / 86400000));
@@ -1008,7 +1037,7 @@ button {
     daysSpan.textContent = daysLeft + (daysLeft === 1 ? ' day left' : ' days left');
     availEl.appendChild(daysSpan);
 
-    $('footer-reminder').textContent = 'This gallery is private. Photos are available until ' + niceDate + ', please download and keep them safe.';
+    $('footer-reminder').textContent = 'This gallery is private. ' + (vids ? 'Everything here is' : 'Photos are') + ' available until ' + niceDate + ', please download and keep them safe.';
 
     var grid = $('photo-grid');
     grid.textContent = '';
@@ -1040,21 +1069,35 @@ button {
     tile.setAttribute('tabindex', '0');
     tile.setAttribute('aria-label', 'View photo ' + (index + 1) + ' of ' + photos.length);
 
+    var vid = isVideo(photo);
+    if (vid) tile.setAttribute('aria-label', 'Play video, ' + (index + 1) + ' of ' + photos.length);
+
     var img = document.createElement('img');
     img.loading = 'lazy';
     img.decoding = 'async';
     img.alt = 'Photograph ' + (index + 1) + ' for ' + clientName;
     img.addEventListener('load', function () { img.classList.add('loaded'); });
     img.addEventListener('error', function () { img.classList.add('loaded'); });
-    img.src = photo.thumbUrl || photo.url;
-    if (img.complete && img.naturalWidth > 0) img.classList.add('loaded');
+    if (vid && (!photo.thumbUrl || photo.thumbUrl === photo.url)) {
+      img = document.createElement('div');   // no cover could be made
+      img.className = 'tile-novid';
+    } else {
+      img.src = photo.thumbUrl || photo.url;
+      if (img.complete && img.naturalWidth > 0) img.classList.add('loaded');
+    }
     tile.appendChild(img);
+    if (vid) {
+      var play = document.createElement('span');
+      play.className = 'tile-play';
+      play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+      tile.appendChild(play);
+    }
 
     var dl = document.createElement('a');
     dl.className = 'tile-dl';
     dl.href = dlHref(photo.url);
     dl.setAttribute('download', photo.name || '');
-    dl.setAttribute('aria-label', 'Download this photo');
+    dl.setAttribute('aria-label', vid ? 'Download this video' : 'Download this photo');
     dl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>';
     dl.addEventListener('click', function (e) { e.stopPropagation(); });
     tile.appendChild(dl);
@@ -1095,7 +1138,7 @@ button {
   function pickedNames() {
     return photos.map(function (p) { return p.name; }).filter(function (n) { return picked[n]; });
   }
-  function plural(n) { return n + (n === 1 ? ' photo' : ' photos'); }
+  function plural(n) { return n + ' ' + noun(n); }
 
   function setChoosing(on) {
     choosing = on;
@@ -1109,10 +1152,10 @@ button {
       tile.classList.toggle('picked', on);
       tile.setAttribute('role', choosing ? 'checkbox' : 'button');
       if (choosing) tile.setAttribute('aria-checked', String(on)); else tile.removeAttribute('aria-checked');
-      tile.setAttribute('aria-label', (choosing ? 'Allow photo ' : 'View photo ') + (i + 1) + ' of ' + photos.length);
+      tile.setAttribute('aria-label', (choosing ? 'Allow ' : isVideo(photos[i]) ? 'Play ' : 'View ') + (isVideo(photos[i]) ? 'video ' : 'photo ') + (i + 1) + ' of ' + photos.length);
     });
     var n = pickedNames().length;
-    $('perm-count').textContent = n ? plural(n) + ' chosen' : 'No photos chosen yet';
+    $('perm-count').textContent = n ? plural(n) + ' chosen' : 'Nothing chosen yet';
     $('perm-bar-save').disabled = permBusy || !n;
   }
 
@@ -1151,13 +1194,13 @@ button {
     var here = photos.filter(function (p) { return permission.photos.indexOf(p.name) !== -1; }).length;
     var title, note = 'Thank you. Maya can see your answer.';
     if (permission.choice === 'none') {
-      title = 'Your photos stay private';
+      title = 'Your ' + noun(2) + ' stay private';
     } else if (here === photos.length) {
       title = 'Maya may share all ' + plural(here);
     } else {
       title = 'Maya may share ' + here + ' of ' + plural(photos.length);
       note = permission.choice === 'all'
-        ? 'Some photos were added after you answered, so they are not included. Change your answer to include them.'
+        ? 'Some ' + noun(2) + ' were added after you answered, so they are not included. Change your answer to include them.'
         : 'Thank you. The rest stay private.';
     }
     $('perm-saved-title').textContent = title;
@@ -1240,6 +1283,8 @@ button {
      ------------------------------------------------------------ */
   var lightbox = $('lightbox');
   var lbImg = $('lightbox-img');
+  var lbVideo = $('lightbox-video');
+  var lbNote = $('lb-note');
   var lbCounter = $('lb-counter');
   var lbDownload = $('lb-download');
   var lbIndex = 0;
@@ -1257,12 +1302,42 @@ button {
     lbOpen = false;
     lightbox.classList.remove('open');
     lbImg.classList.remove('ready');
+    stopVideo();
     document.body.style.overflow = '';
   }
+
+  function stopVideo() {
+    lbVideo.pause();
+    lbVideo.removeAttribute('src');
+    lbVideo.load();
+    lbVideo.classList.remove('ready');
+    lbVideo.classList.add('hidden');
+    lbNote.classList.add('hidden');
+  }
+  lbVideo.addEventListener('error', function () {
+    if (!lbOpen || !lbVideo.getAttribute('src')) return;
+    lbVideo.classList.add('hidden');
+    lbNote.classList.remove('hidden');
+  });
 
   function showLightboxPhoto() {
     var p = photos[lbIndex];
     if (!p) return;
+    stopVideo();
+    lbCounter.textContent = (lbIndex + 1) + ' / ' + photos.length;
+    lbDownload.href = dlHref(p.url);
+    lbDownload.setAttribute('download', p.name || '');
+    lbImg.classList.toggle('hidden', isVideo(p));
+    if (isVideo(p)) {
+      lbImg.onload = null;
+      lbImg.removeAttribute('src');
+      if (p.thumbUrl && p.thumbUrl !== p.url) lbVideo.poster = p.thumbUrl; else lbVideo.removeAttribute('poster');
+      lbVideo.src = p.url;
+      lbVideo.classList.remove('hidden');
+      lbVideo.classList.add('ready');
+      lbVideo.play().catch(function () {});   // needs a tap on some phones; the controls are there
+      return;
+    }
     lbImg.classList.remove('ready');
     lbImg.alt = 'Photograph ' + (lbIndex + 1) + ' for ' + clientName;
     var target = p.url;
@@ -1273,9 +1348,6 @@ button {
     };
     lbImg.src = target;
     if (lbImg.complete && lbImg.naturalWidth > 0) lbImg.classList.add('ready');
-    lbCounter.textContent = (lbIndex + 1) + ' / ' + photos.length;
-    lbDownload.href = dlHref(p.url);
-    lbDownload.setAttribute('download', p.name || '');
   }
 
   function lbStep(delta) {
@@ -1297,13 +1369,14 @@ button {
   document.addEventListener('keydown', function (e) {
     if (!lbOpen) return;
     if (e.key === 'Escape') closeLightbox();
+    else if (e.target === lbVideo) return;   // arrows seek inside the video
     else if (e.key === 'ArrowLeft') lbStep(-1);
     else if (e.key === 'ArrowRight') lbStep(1);
   });
 
   var touchStartX = null, touchStartY = null;
   lightbox.addEventListener('touchstart', function (e) {
-    if (e.touches.length !== 1) { touchStartX = null; return; }
+    if (e.touches.length !== 1 || e.target === lbVideo) { touchStartX = null; return; }
     touchStartX = e.touches[0].clientX;
     touchStartY = e.touches[0].clientY;
   }, { passive: true });
@@ -1413,7 +1486,7 @@ button {
           return;
         }
         var p = photos[i];
-        setStatus('Preparing your photos... ' + (i + 1) + ' / ' + photos.length);
+        setStatus('Preparing your ' + noun(2) + '... ' + (i + 1) + ' / ' + photos.length);
         dlAllLabel.textContent = 'Preparing...';
         fetch(p.url).then(function (res) {
           if (!res.ok) throw new Error('fetch failed: ' + res.status);
@@ -1432,7 +1505,7 @@ button {
   }
 
   function downloadIndividually() {
-    setStatus('Downloading photos one by one. Your browser may ask to allow multiple downloads.');
+    setStatus('Downloading ' + noun(2) + ' one by one. Your browser may ask to allow multiple downloads.');
     dlAllLabel.textContent = 'Downloading...';
     return new Promise(function (resolve) {
       var i = 0;

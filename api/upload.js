@@ -1,6 +1,8 @@
 import { handleUpload } from '@vercel/blob/client';
 
 const PATH_RE = /^galleries\/[a-f0-9]{16}\/(photos|thumbs)\/[a-z0-9._-]+$/;
+// Client gallery films, kept as uploaded (their thumbs are JPEG under the same name)
+const CLIENT_VIDEO_RE = /^galleries\/[a-f0-9]{16}\/photos\/[a-z0-9._-]+\.(mp4|m4v|mov|webm)$/;
 // Site Videos tab: converted 720p films + their cover frames
 const VIDEO_RE = /^site-videos\/[a-z0-9-]+\.mp4$/;
 const POSTER_RE = /^site-videos\/[a-z0-9-]+\.jpg$/;
@@ -43,6 +45,16 @@ export default async function handler(req, res) {
           return {
             allowedContentTypes: ['image/jpeg'],
             maximumSizeInBytes: 10 * 1024 * 1024,
+            addRandomSuffix: false,
+            allowOverwrite: true,
+          };
+        }
+
+        if (CLIENT_VIDEO_RE.test(pathname)) {
+          return {
+            allowedContentTypes: ['video/mp4', 'video/quicktime', 'video/webm'],
+            maximumSizeInBytes: 1024 * 1024 * 1024,
+            validUntil: Date.now() + 6 * 60 * 60 * 1000, // big files on slow home internet
             addRandomSuffix: false,
             allowOverwrite: true,
           };

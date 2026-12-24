@@ -3,6 +3,7 @@ import { put, list, del } from '@vercel/blob';
 import { latestPermissions } from './_permissions.js';
 
 const ID_RE = /^[a-f0-9]{16}$/;
+const VIDEO_RE = /\.(mp4|m4v|mov|webm)$/;
 
 function unauthorized(res) {
   return res.status(401).json({ error: 'Unauthorized' });
@@ -145,11 +146,13 @@ async function handleGet(req, res) {
       const permission = permissions.get(id) || null;
       const allowed = new Set(permission ? permission.photos : []);
       let allowedCount = 0;
-      let photoCount = 0;
+      let photoCount = 0; // everything in the gallery, videos included
+      let videoCount = 0;
       let totalBytes = 0;
       for (const b of all) {
         if (b.pathname.startsWith(photoPrefix)) {
           photoCount += 1;
+          if (VIDEO_RE.test(b.pathname)) videoCount += 1;
           if (allowed.has(b.pathname.split('/').pop())) allowedCount += 1;
           totalBytes += b.size || 0;
         }
@@ -163,6 +166,7 @@ async function handleGet(req, res) {
         expired: now > new Date(meta.expiresAt).getTime(),
         pinProtected: Boolean(meta.pinHash),
         photoCount,
+        videoCount,
         allowedCount,
         permission: permission && { choice: permission.choice, answeredAt: permission.answeredAt },
         totalBytes,

@@ -939,6 +939,8 @@
     .gp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
     .gp-cell { position: relative; border-radius: var(--radius); overflow: hidden; background: #f0ede8; cursor: pointer; }
     .gp-cell img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+    .gp-novid { aspect-ratio: 1; background: #1e1408; }
+    .gp-vid { position: absolute; right: 6px; bottom: 30px; padding: 2px 7px; border-radius: 3px; background: rgba(0,0,0,0.7); color: #fff; font-size: 11px; font-weight: 600; }
     .gp-cell.picked { box-shadow: 0 0 0 3px var(--danger); }
     .gp-cell input { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; accent-color: var(--danger); cursor: pointer; }
     .gp-x {
@@ -1277,8 +1279,8 @@
           <button class="btn-ghost" id="gal-upload-close" type="button">Close</button>
         </div>
         <div class="gal-dropzone" id="gal-dropzone">
-          <span class="dz-mouse">Drag photos here, or click to choose files.</span><span class="dz-touch">Tap to choose photos.</span> JPEG, PNG or WebP.
-          <input type="file" id="gal-file-input" accept="image/*" multiple style="display:none">
+          <span class="dz-mouse">Drag photos or videos here, or click to choose files.</span><span class="dz-touch">Tap to choose photos or videos.</span> JPEG, PNG, WebP, MP4 or MOV.
+          <input type="file" id="gal-file-input" accept="image/*,video/*,.mov,.m4v" multiple style="display:none">
         </div>
         <div id="gal-progress" style="display:none">
           <div class="gal-progress-bar"><div class="gal-progress-fill" id="gal-progress-fill"></div></div>
@@ -3214,7 +3216,7 @@ function renderGalleries(galleries) {
 
     var meta = document.createElement('div');
     meta.className = 'gal-meta';
-    meta.textContent = g.photoCount + (g.photoCount === 1 ? ' photo' : ' photos') +
+    meta.textContent = nItems(g.photoCount, g.videoCount) +
       ' · ' + fmtBytes(g.totalBytes) + ' · created ' + fmtDate(g.createdAt);
 
     var expiry = document.createElement('div');
@@ -3236,7 +3238,7 @@ function renderGalleries(galleries) {
     perm.className = 'gal-perm' + (choice ? (choice === 'none' ? ' no' : ' yes') : '');
     perm.textContent = !choice ? 'Sharing online: no answer yet, so treat as no'
       : choice === 'none' ? 'Sharing online: no, keep private'
-      : 'Sharing online: yes to ' + g.allowedCount + ' of ' + g.photoCount + (g.photoCount === 1 ? ' photo' : ' photos');
+      : 'Sharing online: yes to ' + g.allowedCount + ' of ' + nItems(g.photoCount, g.videoCount);
     info.appendChild(perm);
 
     var actions = document.createElement('div');
@@ -3349,7 +3351,7 @@ pinInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') creat
 /* ---- Delete ---- */
 async function deleteGallery(g) {
   var msg = 'Delete the gallery for "' + g.clientName + '"?\n\n' +
-    'This permanently deletes all ' + g.photoCount + ' of the client\'s photos and their link will stop working. This cannot be undone.';
+    'This permanently deletes everything in it (' + nItems(g.photoCount, g.videoCount) + ') and their link will stop working. This cannot be undone.';
   if (!confirm(msg)) return;
   setGalStatus('Deleting gallery...');
   try {
@@ -3366,7 +3368,7 @@ async function deleteGallery(g) {
 function selectUploadTarget(g) {
   if (uploading) { setGalStatus('Wait for the current upload to finish first.', 'err'); return; }
   uploadTarget = { id: g.id, clientName: g.clientName };
-  uploadTitle.textContent = 'Photos for ' + g.clientName;
+  uploadTitle.textContent = 'Photos and videos for ' + g.clientName;
   uploadPanel.style.display = 'block';
   uploadReport.textContent = '';
   progressWrap.style.display = 'none';
@@ -3389,6 +3391,13 @@ var gpLoad = 0;
 
 function photoLabel(name) { return name.replace(/^\d{13}-/, ''); }
 function nPhotos(n) { return n + (n === 1 ? ' photo' : ' photos'); }
+function nVideos(n) { return n + (n === 1 ? ' video' : ' videos'); }
+/* total counts everything, videos included */
+function nItems(total, videos) {
+  if (!videos) return nPhotos(total);
+  return total === videos ? nVideos(videos) : nPhotos(total - videos) + ' and ' + nVideos(videos);
+}
+function nNames(names) { return nItems(names.length, names.filter(function (n) { return VIDEO_EXT_RE.test(n); }).length); }
 
 async function loadPhotos(fresh) {
   if (!uploadTarget) return;
@@ -3420,10 +3429,17 @@ function renderPhotos(allowed) {
     cell.className = 'gp-cell';
     cell.dataset.name = p.name;
 
-    var img = document.createElement('img');
-    img.loading = 'lazy';
-    img.src = p.thumbUrl;
-    img.alt = label;
+    var isVid = VIDEO_EXT_RE.test(p.name);
+    var img;
+    if (isVid && p.thumbUrl === p.url) {   /* no cover could be made */
+      img = document.createElement('div');
+      img.className = 'gp-novid';
+    } else {
+      img = document.createElement('img');
+      img.loading = 'lazy';
+      img.src = p.thumbUrl;
+      img.alt = label;
+    }
 
     var box = document.createElement('input');
     box.type = 'checkbox';
@@ -3437,7 +3453,7 @@ function renderPhotos(allowed) {
     x.type = 'button';
     x.className = 'gp-x';
     x.textContent = '\u00d7';
-    x.title = 'Remove this photo';
+    x.title = isVid ? 'Remove this video' : 'Remove this photo';
     x.setAttribute('aria-label', 'Remove ' + label);
     x.addEventListener('click', function (e) {
       e.preventDefault();
@@ -3450,6 +3466,12 @@ function renderPhotos(allowed) {
     cap.title = label;
 
     cell.append(img, box, x, cap);
+    if (isVid) {
+      var vb = document.createElement('span');
+      vb.className = 'gp-vid';
+      vb.textContent = 'Video';
+      cell.appendChild(vb);
+    }
     if (allowed.has(p.name)) {
       var ok = document.createElement('span');
       ok.className = 'gp-ok';
@@ -3469,9 +3491,9 @@ function paintPhotoTools() {
     c.querySelector('input').checked = on;
     c.querySelector('.gp-x').disabled = gpBusy;
   });
-  gpInfo.textContent = !gpPhotos.length ? 'No photos in this gallery yet.'
-    : n ? nPhotos(n) + ' selected'
-    : nPhotos(gpPhotos.length) + '. Added a wrong one? Remove it with the \u00d7, or tick several.';
+  gpInfo.textContent = !gpPhotos.length ? 'Nothing in this gallery yet.'
+    : n ? nNames(Array.from(gpPicked)) + ' selected'
+    : nNames(gpPhotos.map(function (p) { return p.name; })) + '. Added a wrong one? Remove it with the \u00d7, or tick several.';
   gpAll.style.display = gpPhotos.length ? '' : 'none';
   gpAll.textContent = n && n === gpPhotos.length ? 'Select none' : 'Select all';
   gpRemove.style.display = gpPhotos.length ? '' : 'none';
@@ -3491,7 +3513,7 @@ async function removePhotos(names) {
   if (!uploadTarget || !names.length || gpBusy) return;
   if (uploading) { setGalStatus('Wait for the current upload to finish first.', 'err'); return; }
   var target = uploadTarget;
-  var what = names.length === 1 ? '"' + photoLabel(names[0]) + '"' : nPhotos(names.length);
+  var what = names.length === 1 ? '"' + photoLabel(names[0]) + '"' : nNames(names);
   if (!confirm('Remove ' + what + ' from the gallery for ' + target.clientName + '?\n\nThis cannot be undone here. You can upload again from your own copy.')) return;
   gpBusy = true;
   paintPhotoTools();
@@ -3502,7 +3524,7 @@ async function removePhotos(names) {
     gpBusy = false;
     await loadGalleries();
     await loadPhotos(false);
-    setGalStatus(nPhotos(r.removed) + ' removed from ' + target.clientName + '.', 'ok');
+    setGalStatus((r.removed === names.length ? nNames(names) : r.removed + ' files') + ' removed from ' + target.clientName + '.', 'ok');
   } catch (e) {
     gpBusy = false;
     paintPhotoTools();
@@ -3597,7 +3619,7 @@ async function loadTestimonials(doneMsg) {
 }
 
 function closeUploadPanel() {
-  if (uploading) { cancelRequested = true; }
+  if (uploading) { cancelRequested = true; if (videoAbort) videoAbort.abort(); }
   uploadTarget = null;
   uploadPanel.style.display = 'none';
   Array.from(galList.querySelectorAll('.gal-card')).forEach(function (c) { c.classList.remove('selected'); });
@@ -3661,6 +3683,11 @@ function safeFileName(name) {
 var HEIC_RE = /\.hei[cf]$/i;
 var ALLOWED_EXT_RE = /\.(jpe?g|png|webp)$/i;
 var ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+var VIDEO_EXT_RE = /\.(mp4|m4v|mov|webm)$/i;
+var VIDEO_MAX = 1024 * 1024 * 1024;   /* same limit as api/upload.js */
+var videoAbort = null;
+function videoType(name) { return /\.mov$/i.test(name) ? 'video/quicktime' : /\.webm$/i.test(name) ? 'video/webm' : 'video/mp4'; }
+window.addEventListener('beforeunload', function (e) { if (uploading) { e.preventDefault(); e.returnValue = ''; } });
 
 function setProgress(done, total, filename) {
   progressLabel.textContent = 'Uploading ' + Math.min(done + 1, total) + ' / ' + total;
@@ -3676,10 +3703,15 @@ async function startBatch(fileList) {
   var files = Array.from(fileList);
   var skippedHeic = [];
   var skippedOther = [];
+  var skippedBig = [];
   var queue = [];
   files.forEach(function (f) {
     var fname = f.name || 'photo';
     if (HEIC_RE.test(fname) || /hei[cf]/i.test(f.type || '')) { skippedHeic.push(fname); return; }
+    if (VIDEO_EXT_RE.test(fname)) {
+      if (f.size > VIDEO_MAX) skippedBig.push(fname); else queue.push(f);
+      return;
+    }
     if (ALLOWED_TYPES.indexOf(f.type) === -1 && !ALLOWED_EXT_RE.test(fname)) { skippedOther.push(fname); return; }
     queue.push(f);
   });
@@ -3692,12 +3724,15 @@ async function startBatch(fileList) {
   }
   if (skippedOther.length) {
     reportLines.push('Skipped unsupported format' + (skippedOther.length === 1 ? '' : 's') +
-      ' (JPEG, PNG or WebP only): ' + skippedOther.join(', '));
+      ' (JPEG, PNG, WebP, MP4 or MOV only): ' + skippedOther.join(', '));
+  }
+  if (skippedBig.length) {
+    reportLines.push('Skipped, over 1 GB (export a smaller version first): ' + skippedBig.join(', '));
   }
 
   if (!queue.length) {
     uploadReport.textContent = reportLines.length ? reportLines.join('\n') : '';
-    setGalStatus('No uploadable photos in that selection.', 'err');
+    setGalStatus('No uploadable photos or videos in that selection.', 'err');
     return;
   }
 
@@ -3731,13 +3766,14 @@ async function startBatch(fileList) {
     setProgress(done, queue.length, file.name);
     try {
       var stamp = Date.now();
+      var isVideo = VIDEO_EXT_RE.test(file.name);
       var safe = safeFileName(file.name);
       var photoPath = 'galleries/' + targetId + '/photos/' + stamp + '-' + safe;
       var thumbPath = 'galleries/' + targetId + '/thumbs/' + stamp + '-' + safe;
 
       var thumb = null;
       try {
-        thumb = await makeThumb(file);
+        thumb = await (isVideo ? window.__posterFrom(file, 1) : makeThumb(file));
       } catch (e) {
         thumb = null;
       }
@@ -3748,14 +3784,34 @@ async function startBatch(fileList) {
         clientPayload: JSON.stringify({ adminKey: adminKey })
       };
 
-      await uploadFn(photoPath, file, opts);
+      if (cancelRequested) break;
+      if (isVideo) {
+        videoAbort = new AbortController();
+        await uploadFn(photoPath, file, Object.assign({
+          contentType: videoType(file.name),
+          multipart: file.size > 8 * 1024 * 1024,
+          abortSignal: videoAbort.signal,
+          onUploadProgress: function (p) {
+            progressFile.textContent = file.name + ' (' + Math.round(p.percentage) + '%)';
+            progressFill.style.width = Math.round((done + p.percentage / 100) / queue.length * 100) + '%';
+          }
+        }, opts));
+        videoAbort = null;
+      } else {
+        await uploadFn(photoPath, file, opts);
+      }
       if (thumb) {
-        await uploadFn(thumbPath, thumb, opts);
+        /* A video's cover shares its .mp4 name, so say it is a JPEG */
+        await uploadFn(thumbPath, thumb, isVideo ? Object.assign({ contentType: 'image/jpeg' }, opts) : opts);
+      } else if (isVideo) {
+        errors.push(file.name + ': uploaded, but this browser could not make a cover picture. The client can still download it. If it will not play for them, export it as a normal MP4 (H.264) and upload that');
       } else {
         errors.push(file.name + ': thumbnail could not be generated, the full image will be shown instead');
       }
       uploadedCount++;
     } catch (e) {
+      videoAbort = null;
+      if (cancelRequested) break;
       var msg = (e && e.message) || 'upload failed';
       if (/unauthorized/i.test(msg)) {
         errors.push('Upload stopped: the admin key was rejected.');
@@ -3776,7 +3832,7 @@ async function startBatch(fileList) {
   reportLines = reportLines.concat(errors);
   uploadReport.textContent = reportLines.join('\n');
 
-  var summary = uploadedCount + ' of ' + queue.length + ' photo' + (queue.length === 1 ? '' : 's') +
+  var summary = (uploadedCount === queue.length ? nNames(queue.map(function (f) { return f.name; })) : uploadedCount + ' of ' + queue.length + ' files') +
     ' uploaded to ' + targetName + '.';
   if (cancelRequested && done < queue.length) summary += ' Upload cancelled.';
   setGalStatus(summary, uploadedCount ? 'ok' : 'err');
@@ -3793,7 +3849,8 @@ async function startBatch(fileList) {
 cancelBtn.addEventListener('click', function () {
   cancelRequested = true;
   cancelBtn.disabled = true;
-  cancelBtn.textContent = 'Stopping after current photo...';
+  cancelBtn.textContent = 'Stopping...';
+  if (videoAbort) videoAbort.abort();
 });
 
 /* ---- Settings: storage overview (read-only) ---- */
@@ -3827,7 +3884,7 @@ async function loadStorageOverview() {
     });
     var lines = [
       'Active client galleries: ' + active.length,
-      'Total photos: ' + photos,
+      'Total photos and videos: ' + photos,
       'Total size: ' + fmtBytes(bytes),
       soonest ? 'Next expiry: ' + soonest.clientName + ' on ' + fmtDate(soonest.expiresAt) : 'No upcoming expiries.'
     ];
@@ -4116,6 +4173,8 @@ function posterFrom(blob, t) {
     v.src = url;
   });
 }
+
+window.__posterFrom = posterFrom;   /* client gallery uploads use it too */
 
 /* ---- Blob upload ---- */
 var uploadFn = null;
