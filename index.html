@@ -1571,7 +1571,7 @@ img[src="photos/avatar.jpg"] { object-position: center 25%; }
   font-family: 'Cormorant Garamond', serif;
   font-weight: 300;
   font-style: italic;
-  font-size: clamp(68px, 8vw, 108px);
+  font-size: clamp(min(68px, 18vw), 8vw, 108px);
   color: #1e1408;
   letter-spacing: 0.06em;
   margin: 0;
@@ -1604,6 +1604,13 @@ img[src="photos/avatar.jpg"] { object-position: center 25%; }
 @keyframes preLineIn   { to { width: 180px; } }
 @keyframes preLetterIn { to { opacity: 1; transform: translateY(0); } }
 @keyframes preSubIn    { to { opacity: 1; } }
+
+/* Reduced motion: the name is simply there, then the screen fades (see PRELOADER DISMISS) */
+@media (prefers-reduced-motion: reduce) {
+  .pre-line { animation: none; width: 180px; }
+  .pre-letter { animation: none; opacity: 1; transform: none; }
+  .pre-sub { animation: none; opacity: 1; }
+}
 
 /* ============================================================
    TRANSITIONS
@@ -2344,14 +2351,15 @@ img[src="photos/avatar.jpg"] { object-position: center 25%; }
 (function () {
   var pre = document.getElementById('preloader');
   if (!pre) return;
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var initSection = document.getElementById('section-3');
   if (initSection) {
     initSection.style.opacity = '0';
-    initSection.style.transform = 'scale(0.97)';
+    if (!still) initSection.style.transform = 'scale(0.97)';
   }
   setTimeout(function () {
     pre.style.transition = 'opacity 1000ms ease-out, transform 1000ms ease-out';
-    pre.style.transform = 'scale(1.05)';
+    if (!still) pre.style.transform = 'scale(1.05)';
     pre.style.opacity = '0';
     if (initSection) {
       initSection.style.transition = 'opacity 1000ms ease-out, transform 1000ms ease-out';
@@ -2366,7 +2374,7 @@ img[src="photos/avatar.jpg"] { object-position: center 25%; }
         initSection.style.opacity = '';
       }
     }, 1050);
-  }, 2600);
+  }, still ? 800 : 2600);
 })();
 
 (function () {
