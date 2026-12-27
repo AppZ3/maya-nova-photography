@@ -1,4 +1,5 @@
 import { list, del } from '@vercel/blob';
+import { expiresAtFrom, currentExpiry } from './_expiry.js';
 
 async function listAll(prefix) {
   const blobs = [];
@@ -45,7 +46,12 @@ export default async function handler(req, res) {
         continue;
       }
 
-      if (new Date(meta.expiresAt).getTime() < now) {
+      // Looks expired: check again right before deleting, in case Maya renewed it
+      // after the listing above was taken
+      if (
+        new Date(expiresAtFrom(meta, all)).getTime() < now &&
+        new Date(await currentExpiry(meta)).getTime() < now
+      ) {
         const galleryBlobs = all.filter((b) => b.pathname.startsWith(`galleries/${id}/`));
         if (galleryBlobs.length > 0) {
           await del(galleryBlobs.map((b) => b.url));

@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import { put, list } from '@vercel/blob';
 import { PERMISSIONS, listAll } from './_permissions.js';
+import { currentExpiry } from './_expiry.js';
 
 const ID_RE = /^[a-f0-9]{16}$/;
 const MAX_ANSWERS = 100;
@@ -24,7 +25,7 @@ export default async function handler(req, res) {
     const metaResp = metaBlob && (await fetch(metaBlob.url));
     if (!metaResp || !metaResp.ok) return res.status(404).json({ error: 'Gallery not found' });
     const meta = await metaResp.json();
-    if (Date.now() > new Date(meta.expiresAt).getTime()) return res.status(410).json({ error: 'This gallery has expired.' });
+    if (Date.now() > new Date(await currentExpiry(meta)).getTime()) return res.status(410).json({ error: 'This gallery has expired.' });
     if (meta.pinHash) {
       const hash = typeof pin === 'string' ? crypto.createHash('sha256').update(pin).digest('hex') : '';
       if (hash !== meta.pinHash) return res.status(401).json({ error: 'PIN required' });

@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 import { put, list, del } from '@vercel/blob';
 import { latestPermissions } from './_permissions.js';
+import { currentExpiry, expiresAtFrom, saveExpiry } from './_expiry.js';
+
+const RENEW_MONTHS = 3;
 
 const ID_RE = /^[a-f0-9]{16}$/;
 const VIDEO_RE = /\.(mp4|m4v|mov|webm)$/;
@@ -107,10 +110,11 @@ async function handleGetOne(id, res) {
 // Remove chosen photos. Its own method on purpose: DELETE ?id= wipes the whole
 // gallery, so a lost request body must never be able to turn into that.
 async function handlePatch(req, res) {
-  const { id, removePhotos } = req.body && typeof req.body === 'object' ? req.body : {};
+  const { id, removePhotos, renew } = req.body && typeof req.body === 'object' ? req.body : {};
   if (typeof id !== 'string' || !ID_RE.test(id)) {
     return res.status(400).json({ error: 'Invalid gallery id' });
   }
+  if (renew === true) return handleRenew(id, res);
   if (!Array.isArray(removePhotos) || !removePhotos.length) {
     return res.status(400).json({ error: 'No photos chosen' });
   }
@@ -121,6 +125,21 @@ async function handlePatch(req, res) {
   });
   if (blobs.length) await del(blobs.map((b) => b.url));
   return res.status(200).json({ removed: blobs.filter((b) => b.pathname.split('/')[2] === 'photos').length });
+}
+
+// Give a gallery a fresh 3 months from today. Same link, same photos, same PIN.
+async function handleRenew(id, res) {
+  const metaPath = `galleries/${id}/meta.json`;
+  const metaBlob = (await list({ prefix: metaPath, limit: 1 })).blobs.find((b) => b.pathname === metaPath);
+  if (!metaBlob) return res.status(404).json({ error: 'This gallery no longer exists' });
+  const resp = await fetch(metaBlob.url);
+  if (!resp.ok) throw new Error(`meta unreadable: ${resp.status}`);
+  const meta = await resp.json();
+
+  const expires = new Date();
+  expires.setMonth(expires.getMonth() + RENEW_MONTHS);
+  await saveExpiry(id, expires);
+  return res.status(200).json({ expiresAt: await currentExpiry(meta) });
 }
 
 async function handleGet(req, res) {
@@ -142,6 +161,7 @@ async function handleGet(req, res) {
         return null;
       }
 
+      const expiresAt = expiresAtFrom(meta, all);
       const photoPrefix = `galleries/${id}/photos/`;
       const permission = permissions.get(id) || null;
       const allowed = new Set(permission ? permission.photos : []);
@@ -162,8 +182,8 @@ async function handleGet(req, res) {
         id,
         clientName: meta.clientName,
         createdAt: meta.createdAt,
-        expiresAt: meta.expiresAt,
-        expired: now > new Date(meta.expiresAt).getTime(),
+        expiresAt,
+        expired: now > new Date(expiresAt).getTime(),
         pinProtected: Boolean(meta.pinHash),
         photoCount,
         videoCount,

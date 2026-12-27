@@ -3265,6 +3265,13 @@ function renderGalleries(galleries) {
       window.open(g.url, '_blank', 'noopener');
     });
 
+    var renewBtn = document.createElement('button');
+    renewBtn.className = 'btn-ghost';
+    renewBtn.type = 'button';
+    renewBtn.textContent = 'Renew link';
+    renewBtn.title = 'Same link, open for another 3 months from today';
+    renewBtn.addEventListener('click', function () { renewGallery(g, renewBtn); });
+
     var upBtn = document.createElement('button');
     upBtn.className = 'btn-sm';
     upBtn.type = 'button';
@@ -3283,6 +3290,7 @@ function renderGalleries(galleries) {
 
     actions.appendChild(copyBtn);
     actions.appendChild(openBtn);
+    actions.appendChild(renewBtn);
     actions.appendChild(upBtn);
     actions.appendChild(delBtn);
 
@@ -3347,6 +3355,22 @@ createBtn.addEventListener('click', async function () {
 
 nameInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') createBtn.click(); });
 pinInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') createBtn.click(); });
+
+/* ---- Renew ---- */
+async function renewGallery(g, btn) {
+  if (!confirm('Renew the link for "' + g.clientName + '"?\n\nIt will stay open for 3 months from today. The link and PIN stay the same.')) return;
+  btn.disabled = true;
+  setGalStatus('Renewing link...');
+  try {
+    var data = await api('PATCH', '/api/galleries', { id: g.id, renew: true });
+    await loadGalleries();
+    setGalStatus('Link for ' + g.clientName + ' renewed. It now expires ' + fmtDate(data.expiresAt) + '.', 'ok');
+  } catch (e) {
+    if (e.message !== 'Unauthorized') setGalStatus('Could not renew the link: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
 
 /* ---- Delete ---- */
 async function deleteGallery(g) {

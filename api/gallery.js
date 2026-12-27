@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { list } from '@vercel/blob';
 import { latestPermissions } from './_permissions.js';
+import { currentExpiry } from './_expiry.js';
 
 const ID_RE = /^[a-f0-9]{16}$/;
 
@@ -41,7 +42,8 @@ export default async function handler(req, res) {
     }
     const meta = await metaResp.json();
 
-    if (Date.now() > new Date(meta.expiresAt).getTime()) {
+    const expiresAt = await currentExpiry(meta);
+    if (Date.now() > new Date(expiresAt).getTime()) {
       return res.status(410).json({ expired: true, clientName: meta.clientName });
     }
 
@@ -82,7 +84,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       clientName: meta.clientName,
-      expiresAt: meta.expiresAt,
+      expiresAt,
       permission,
       photos,
     });
